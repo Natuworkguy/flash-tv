@@ -1,0 +1,101 @@
+{
+  "name": "tv",
+  "description": "Flash for Google TV: Flash knows when it is asked on the TV and sees what is on its screen, works the TV like its remote (or, with TV control at Advanced, uses it: moves around, opens apps, selects things), and from here you can see how each TV is doing (listening, its microphone, what it heard and said, its log) and test it: show its glow, wake it, make it speak, ask it something. The TV has to allow it.",
+  "version": "0.5.1",
+  "icon": "extension/icon.svg",
+  "network": true,
+  "backgrounds": "scenes",
+  "ui": {
+    "web": "extension",
+    "panels": [
+      {
+        "id": "tv",
+        "label": "TV",
+        "icon": "spark",
+        "file": "tv.html",
+        "close": false
+      }
+    ]
+  },
+  "device": {
+    "label": "TV",
+    "icon": "monitor",
+    "matches": [
+      "GoogleTV",
+      "AndroidTV"
+    ],
+    "connect": [
+      "Install Flash on the TV (see the app link: adb or the Downloader app).",
+      "Open Flash on the TV.",
+      "Type Flash's address and the code shown here, then allow the microphone.",
+      "For debugging from here, choose Debugging from the computer on the TV."
+    ],
+    "app": "https://github.com/Natuworkguy/flash-tv#install",
+    "prompt": "This TV is the one they are talking to, and \"the TV\", \"the volume\", \"pause\", \"turn it down\" or \"turn it off\" mean it: use tv_remote, never play_music, smart_home or this computer's sound. \"This\", \"this movie\" or \"what's on\" mean what is on its screen, below; when a title is all you have, look it up. Asked to open, find, play or go to something on it, use tv_remote one step at a time (open, search, select, up/down/left/right, look), going by the picture of the screen each step sends back, until it is done; that needs TV control at Advanced on the TV, which needs See the screen on. Keep answers short, since they are spoken aloud."
+  },
+  "tools": [
+    {
+      "name": "tv_remote",
+      "description": "The user's TV (a Google TV running Flash for TV), worked like its remote: turn it off (to sleep), volume up or down by some steps, mute, play/pause, Home, Back, notifications. Use this for anything like \"turn off the TV\", \"turn the TV down\", \"pause the TV\". With TV control at Advanced on the TV it also uses the TV: up/down/left/right (times: how many presses), select (target: the words of what to select; none presses OK on what is selected), open (app), search (text, in app or the TV's own search), type (text into the box on screen, enter to submit), look (what is on the screen), rewind, fast-forward, next, previous. Each of these answers with a picture of the screen after it, with the app in front, what is selected and what can be selected (the words on it instead, for a model that can't see pictures). It never selects anything that buys, rents or erases, or types passwords. Asked on a TV, it works that TV. It needs TV control on in Flash on the TV.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "off",
+              "home",
+              "back",
+              "play-pause",
+              "volume-up",
+              "volume-down",
+              "mute",
+              "notifications",
+              "up",
+              "down",
+              "left",
+              "right",
+              "select",
+              "open",
+              "search",
+              "type",
+              "look",
+              "rewind",
+              "fast-forward",
+              "next",
+              "previous"
+            ]
+          },
+          "times": {
+            "type": "integer",
+            "description": "How many presses: volume 1 to 15, arrows and skipping 1 to 20. Default 1."
+          },
+          "target": {
+            "type": "string",
+            "description": "For select: the words on the thing to select, as the screen shows them."
+          },
+          "app": {
+            "type": "string",
+            "description": "For open, or search: the app's name (\"YouTube\", \"Netflix\", \"Settings\")."
+          },
+          "text": {
+            "type": "string",
+            "description": "For search or type: the words."
+          },
+          "enter": {
+            "type": "boolean",
+            "description": "For type: press Enter after typing."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "run": [
+        "python",
+        "./tools/tv_remote.py"
+      ],
+      "timeout": 30
+    }
+  ]
+}

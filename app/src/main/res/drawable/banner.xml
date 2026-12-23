@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The TV launcher's banner: Flash's spark on its warm glow. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="90" android:startColor="#E86C3E" android:centerColor="#5A2418" android:endColor="#120C0C" />
+            <size android:width="320dp" android:height="180dp" />
+        </shape>
+    </item>
+    <item android:gravity="center" android:width="96dp" android:height="96dp">
+        <vector android:width="96dp" android:height="96dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFF1EA" android:strokeWidth="1.6" android:strokeLineCap="round"
+                android:pathData="M12,4.5L12,9.5M12,14.5L12,19.5M4.5,12L9.5,12M14.5,12L19.5,12M6.7,6.7L10.2,10.2M13.8,13.8L17.3,17.3M17.3,6.7L13.8,10.2M10.2,13.8L6.7,17.3" />
+        </vector>
+    </item>
+</layer-list>

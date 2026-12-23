@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash</title>
+<style>
+  :root {
+    --bg: #262624; --surface: #30302e; --border: rgba(222, 220, 209, 0.13);
+    --text: #f5f4ef; --text-2: #c3c0b6; --text-3: #8f8c84;
+    --accent: #d97757; --accent-text: #fff; --good: #62c073; --bad: #e5604d; --hover: rgba(255, 255, 255, 0.055);
+    --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 var(--sans); }
+  main { max-width: 680px; margin: 0 auto; padding: 36px 20px 60px; }
+  h1 { font: 400 30px/1.2 var(--serif); margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font: 600 12px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); margin: 30px 0 12px; }
+  p { margin: 0; color: var(--text-2); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+  button { font: inherit; font-size: 13px; color: var(--text); background: var(--hover); border: 1px solid var(--border);
+           border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--text-3); }
+  button.primary { background: var(--accent); border-color: transparent; color: var(--accent-text); }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type="text"] { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+                       padding: 7px 10px; flex: 1; min-width: 0; }
+  select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row + .row { margin-top: 10px; }
+
+  .tvs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tvs button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+                                     border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+
+  /* A small TV with the glow along its bottom, as the real one shows it. */
+  .screen { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #0d0d0c;
+            border: 6px solid #141413; box-shadow: 0 12px 28px rgba(0, 0, 0, .35); }
+  .screen .glow { position: absolute; inset: auto 0 0 0; height: 48%; opacity: 0; transition: opacity .4s;
+                  background: radial-gradient(120% 100% at 50% 110%, rgba(232, 117, 74, .85), rgba(217, 119, 87, .25) 45%, transparent 70%); }
+  .screen.on .glow { opacity: 1; }
+  .screen.thinking .glow { animation: breathe 1.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .55; } }
+  .screen .pill { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); display: none; align-items: center; gap: 8px;
+                  max-width: 86%; padding: 7px 14px; border-radius: 999px; background: rgba(20, 20, 19, .78); color: #fff; font-size: 12px; }
+  .screen.on .pill { display: flex; }
+  .screen .pill b { color: #f6aa8c; font-weight: 600; }
+  .screen .pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .screen .idle { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-3); font-size: 12px; }
+
+  .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 16px; margin-top: 16px; }
+  .fact small { display: block; font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
+  .fact div { font-size: 13px; overflow-wrap: anywhere; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--text-3); vertical-align: 1px; }
+  .dot.good { background: var(--good); } .dot.bad { background: var(--bad); }
+  .meter { height: 8px; border-radius: 99px; background: var(--hover); overflow: hidden; margin-top: 6px; }
+  .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--good), #e8c35a 70%, var(--bad)); transition: width .25s; }
+  .log { font: 12px/1.5 var(--mono); color: var(--text-2); background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+         padding: 10px 12px; height: 240px; overflow: auto; white-space: pre-wrap; }
+  .log .err { color: var(--bad); }
+  .empty { color: var(--text-3); }
+  .steps { margin: 10px 0 0 18px; padding: 0; color: var(--text-2); }
+  .steps li { margin: 4px 0; }
+  [hidden] { display: none !important; }
+  main { max-width: 760px; }
+  h1, main > p, #waiting { text-align: center; }
+  h1 { font-size: clamp(32px, 5vw, 46px); color: #f1dfce; }
+  .tvs { justify-content: center; margin: 18px 0 24px; }
+  #waiting { padding: 32px 24px; background: linear-gradient(150deg, #36322e, var(--surface)); }
+  #waiting-text { font: 24px var(--serif); margin-bottom: 8px; color: var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Your televisions</h1>
+  <p>Select a paired TV to see its status and controls.</p>
+
+
+  <div class="tvs" id="tvs"></div>
+  <div class="card" id="waiting">
+    <p id="waiting-text">No paired TVs.</p>
+<p>Open Flash on your TV to pair. For live controls, turn on Settings → Developer → Developer tools.</p>
+  </div>
+
+  <section id="controls" hidden>
+    <h2>TV controls</h2>
+    <div class="card">
+      <p id="control-level" style="margin-bottom:10px"></p>
+      <div class="row" id="remote-controls"></div>
+      <div class="row" id="nav-controls" hidden></div>
+      <div class="log" id="nav-screen" style="height:auto;max-height:200px;margin-top:10px" hidden></div>
+    </div>
+    <p style="margin-top:10px">Available while TV control and Flash’s accessibility service are enabled on the TV.</p>
+  </section>
+  <div id="tv" hidden>
+    <div class="card">
+      <div class="screen" id="screen">
+        <div class="idle" id="idle">Nothing on the glow</div>
+        <div class="glow"></div>
+        <div class="pill"><b>&#10022;</b><span id="pill-words"></span></div>
+      </div>
+      <div class="facts">
+        <div class="fact"><small>Doing</small><div id="f-state">…</div></div>
+        <div class="fact"><small>Microphone</small><div id="f-source">…</div><div class="meter"><i id="f-mic"></i></div></div>
+        <div class="fact"><small>Glow allowed</small><div id="f-overlay">…</div></div>
+        <div class="fact"><small>Hey Flash heard</small><div id="f-wakes">…</div></div>
+        <div class="fact"><small>Last heard</small><div id="f-heard">…</div></div>
+        <div class="fact"><small>Last answer</small><div id="f-answer">…</div></div>
+        <div class="fact"><small>Last saw on screen</small><div id="f-saw">…</div></div>
+        <div class="fact"><small>Last problem</small><div id="f-error">…</div></div>
+        <div class="fact"><small>TV</small><div id="f-model">…</div></div>
+      </div>
+    </div>
+
+    <h2>The glow</h2>
+    <div class="card">
+      <div class="row">
+        <select id="g-mode">
+          <option value="listening">Listening</option>
+          <option value="thinking">Thinking</option>
+          <option value="speaking">Speaking</option>
+        </select>
+        <input type="text" id="g-words" placeholder="Words on the glow (optional)">
+      </div>
+      <div class="row">
+        <select id="g-for">
+          <option value="4">for 4 seconds</option>
+          <option value="8" selected>for 8 seconds</option>
+          <option value="20">for 20 seconds</option>
+          <option value="60">for a minute</option>
+        </select>
+        <button class="primary" id="g-show">Show it</button>
+        <button id="g-hide">Hide it</button>
+        <button id="g-wave">Wave the bars</button>
+      </div>
+    </div>
+
+    <h2>Talk to it</h2>
+    <div class="card">
+      <div class="row">
+        <button class="primary" id="t-wake">Wake TV</button>
+        <button id="t-stop">Stop</button>
+        <button id="t-restart">Restart listening</button>
+      </div>
+      <div class="row">
+        <input type="text" id="t-say" placeholder="Something for the TV to say">
+        <button id="t-say-go">Say it</button>
+      </div>
+      <div class="row">
+        <input type="text" id="t-ask" placeholder="Ask it something, as if spoken">
+        <button id="t-ask-go">Ask</button>
+      </div>
+    </div>
+
+    <h2>Activity log</h2>
+    <div class="log" id="log"><span class="empty">Nothing yet.</span></div>
+    <div class="row" style="margin-top:8px"><button id="log-copy">Copy</button><button id="log-clear">Clear</button></div>
+  </div>
+</main>
+<script>
+"use strict";
+const Flash = parent.Flash;
+const $ = (s) => document.querySelector(s);
+const controls = {};     // id: {seen, level}
+const tvs = {};          // id: {status, seen, name}
+let chosen = "";
+let logs = {};           // id: [lines]
+let known = [];          // paired TVs, from Flash's list of devices
+
+const text = (el, v) => { el.textContent = v === undefined || v === null || v === "" ? "–" : String(v); };
+const signal = (name, data) => {
+  if (!chosen) return;
+  Flash.request("extension-signal", "tv", { signal: name, data: data || {}, to: chosen })
+    .catch((e) => Flash.toast(e.message));
+};
+
+function live(id) { return tvs[id] && Date.now() - tvs[id].seen < 5000; }
+
+function drawList() {
+  const box = $("#tvs");
+  box.textContent = "";
+  const ids = new Set(known.map(b => b.id));
+  for (const id of ids) {
+    const k = known.find((b) => b.id === id);
+    const name = (tvs[id] && tvs[id].name) || (k && k.device) || "TV";
+    const b = document.createElement("button");
+    b.setAttribute("aria-pressed", String(id === chosen));
+    b.innerHTML = `<span class="dot ${live(id) ? "good" : ""}"></span>`;
+    b.append(name);
+    b.title = live(id) ? "Debugging allowed on this TV" : "Not allowing debugging right now";
+    b.onclick = () => { chosen = id; drawList(); drawTV(); };
+    box.append(b);
+  }
+  if (!chosen || !ids.has(chosen)) {
+    const first = [...ids].find(live) || [...ids][0];
+    chosen = first || "";
+    if (chosen) return drawList();
+  }
+  const control = chosen && controls[chosen];
+  const controllable = control && Date.now() - control.seen < 10000;
+  $("#controls").hidden = !controllable;
+  if (controllable) {
+    const advanced = control.level === "advanced";
+    $("#control-level").textContent = advanced
+      ? "TV control: Advanced. Flash can also move around, open apps and select things."
+      : "TV control: Basic. Moving around needs Advanced, set on the TV in Flash, Settings, TV.";
+    $("#nav-controls").hidden = !advanced;
+    if (!advanced) $("#nav-screen").hidden = true;
+  }
+  const on = chosen && live(chosen);
+  $("#waiting").hidden = !!on;
+  $("#tv").hidden = !on;
+  if (on) drawTV();
+  $("#waiting-text").textContent = ids.size
+    ? "This TV is offline or developer tools are off."
+    : "No paired TVs.";
+}
+
+function drawTV() {
+  const t = tvs[chosen];
+  if (!t) return;
+  const s = t.status;
+  text($("#f-state"), s.state);
+  text($("#f-source"), s.source);
+  $("#f-mic").style.width = Math.min(100, Math.round((s.mic || 0) * 100)) + "%";
+  $("#f-overlay").innerHTML = s.overlay
+    ? '<span class="dot good"></span>yes'
+    : '<span class="dot bad"></span>no: adb shell appops set dev.flashproject.tv SYSTEM_ALERT_WINDOW allow';
+  text($("#f-wakes"), s.wakes);
+  text($("#f-heard"), s.heard);
+  text($("#f-answer"), s.answer);
+  text($("#f-saw"), s.saw);
+  text($("#f-error"), s.error);
+  text($("#f-model"), `${s.name || "TV"}, Android ${s.android || "?"}, up ${clock(s.up || 0)}`);
+  const screen = $("#screen");
+  screen.classList.toggle("on", !!s.glow);
+  screen.classList.toggle("thinking", /think/.test(s.state || ""));
+  $("#idle").hidden = !!s.glow;
+  $("#pill-words").textContent = s.words || s.state || "";
+  drawLog();
+}
+
+function drawLog() {
+  const box = $("#log");
+  const lines = logs[chosen] || [];
+  box.textContent = "";
+  if (!lines.length) { box.innerHTML = '<span class="empty">Nothing yet.</span>'; return; }
+  const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+  for (const l of lines) {
+    const d = document.createElement("div");
+    d.textContent = l;
+    if (l.includes("  ! ")) d.className = "err";
+    box.append(d);
+  }
+  if (atEnd || box.scrollTop === 0) box.scrollTop = box.scrollHeight;
+}
+
+function clock(s) {
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return h ? `${h}h ${m}m` : `${m}m ${s % 60}s`;
+}
+
+Flash.on("*", (e) => {
+  if (e.type !== "extension-signal" || e.name !== "tv" || !e.from) return;
+  if (e.signal === "control-status") {
+    if (!known.some(b => b.id === e.from)) return;
+    if (e.data?.enabled) controls[e.from] = { seen: Date.now(), level: e.data.level || "basic" };
+    else delete controls[e.from];
+    drawList();
+    return;
+  }
+  if (e.signal === "control-done") {
+    if (e.from === chosen && e.data?.id && e.data.id === asked) showScreen(e.data);
+    return;
+  }
+  if (e.signal === "status") {
+    const s = e.data || {};
+    if (!known.some(b => b.id === e.from)) return;
+    const fresh = !tvs[e.from];
+    tvs[e.from] = { status: s, seen: Date.now(), name: s.name };
+    if (Array.isArray(s.log) && s.log.length) {
+      logs[e.from] = (logs[e.from] || []).concat(s.log).slice(-400);
+    }
+    if (fresh) drawList();
+    if (e.from === chosen) drawTV();
+  }
+});
+
+let revision = 0;
+async function listTVs() {
+  const request = ++revision;
+  try {
+    const { browsers } = await Flash.request("browsers");
+    if (request !== revision) return;
+    known = browsers.filter(b => b.paired && (b.extension === "tv" || b.product === "tv"));
+    for (const id of Object.keys(tvs)) {
+      if (known.some(b => b.id === id)) continue;
+      delete controls[id];
+      delete tvs[id];
+      delete logs[id];
+    }
+  } catch { return; }
+  drawList();
+}
+Flash.on("browsers", listTVs);
+listTVs();
+setInterval(drawList, 2000);
+setInterval(listTVs, 10000);
+
+for (const [action, label] of [
+  ["home", "Home"], ["back", "Back"], ["play-pause", "Play / pause"],
+  ["volume-down", "Volume −"], ["volume-up", "Volume +"], ["mute", "Mute"],
+  ["notifications", "Notifications"], ["sleep", "Sleep"]
+]) {
+  const button = document.createElement("button");
+  button.textContent = label;
+  button.onclick = () => signal("control", { action });
+  $("#remote-controls").append(button);
+}
+
+// At Advanced: the remote's arrows and OK, and what the TV says is on its screen after each.
+let asked = "";
+function step(action) {
+  asked = Math.random().toString(36).slice(2, 12);
+  signal("control", { action, id: asked });
+}
+function showScreen(done) {
+  const shown = done.screen || {};
+  const lines = [done.said || (done.ok ? "Done." : "It didn't work.")];
+  if (shown.app) lines.push("In front: " + shown.app);
+  if (shown.selected) lines.push("Selected: " + shown.selected);
+  if (Array.isArray(shown.items) && shown.items.length) lines.push("Can be selected: " + shown.items.join(" | "));
+  const box = $("#nav-screen");
+  box.textContent = lines.join("\n");
+  box.hidden = false;
+}
+for (const [action, label] of [
+  ["left", "←"], ["up", "↑"], ["down", "↓"], ["right", "→"], ["select", "OK"], ["look", "What's on screen"]
+]) {
+  const button = document.createElement("button");
+  button.textContent = label;
+  if (label.length === 1) button.setAttribute("aria-label", action);
+  button.onclick = () => step(action);
+  $("#nav-controls").append(button);
+}
+$("#g-show").onclick = () => signal("glow", { mode: $("#g-mode").value, words: $("#g-words").value, seconds: +$("#g-for").value });
+$("#g-hide").onclick = () => signal("glow", { mode: "hide" });
+$("#g-wave").onclick = () => {
+  signal("glow", { mode: "listening", words: $("#g-words").value || "Listening", seconds: 6 });
+  let k = 0;
+  const t = setInterval(() => {
+    signal("level", { value: .25 + .6 * Math.abs(Math.sin(k * .7)) * Math.random() });
+    if (++k > 22) clearInterval(t);
+  }, 220);
+};
+$("#t-wake").onclick = () => signal("wake");
+$("#t-stop").onclick = () => signal("stop");
+$("#t-restart").onclick = () => signal("restart");
+const sayIt = () => { const v = $("#t-say").value.trim(); if (v) { signal("say", { text: v }); $("#t-say").value = ""; } };
+const askIt = () => { const v = $("#t-ask").value.trim(); if (v) { signal("ask", { text: v }); $("#t-ask").value = ""; } };
+$("#t-say-go").onclick = sayIt;
+$("#t-ask-go").onclick = askIt;
+$("#t-say").onkeydown = (e) => { if (e.key === "Enter") sayIt(); };
+$("#t-ask").onkeydown = (e) => { if (e.key === "Enter") askIt(); };
+$("#log-copy").onclick = () => navigator.clipboard.writeText((logs[chosen] || []).join("\n")).then(() => Flash.toast("Copied"));
+$("#log-clear").onclick = () => { logs[chosen] = []; drawLog(); };
+</script>
+</body>
+</html>

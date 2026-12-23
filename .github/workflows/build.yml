@@ -1,0 +1,28 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      # the runner has the Android SDK already (ANDROID_HOME is set)
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build the APK
+        run: gradle --no-daemon assembleRelease
+      - name: Name it
+        run: cp app/build/outputs/apk/release/app-release.apk flash-tv.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flash-tv
+          path: flash-tv.apk

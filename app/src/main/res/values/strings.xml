@@ -1,0 +1,3 @@
+<resources>
+    <string name="tv_control_description">Enables optional TV controls from your paired Flash computer (at Advanced, moving around, opening apps and selecting things for you) and opens Flash from the remote voice button when supported. When See the screen is on in Flash Settings, it also reads what is on the screen as you talk to Flash (the app in front, its words and a small picture) and sends it to your paired Flash computer with what you said. Turn each feature on in Flash Settings.</string>
+</resources>
